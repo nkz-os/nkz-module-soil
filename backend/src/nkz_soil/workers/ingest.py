@@ -35,6 +35,7 @@ from nkz_soil.providers.metrics import metrics
 from nkz_soil.providers.soilgrids import SoilGridsProvider
 from nkz_soil.services.zonal import invalidate_parcel
 from nkz_soil.storage.orion import OrionClient
+from nkz_soil.util.ngsi import horizons_of
 from nkz_soil.util.nodata import clean_nodata_value, is_soilgrids_nodata
 
 _PARCEL_URN_PREFIX = "urn:ngsi-ld:AgriParcel:"
@@ -572,13 +573,13 @@ def _horizon_to_dict(horizon: EnrichedHorizon) -> dict:
         "usdaTextureClass": horizon.usda_texture_class,
         "usdaTextureSource": _texture_source(horizon),
         "compactionSusceptibility": (
-            {
+            _without_empty_lists({
                 "score": horizon.compaction_susceptibility["score"],
                 "class": horizon.compaction_susceptibility["class"],
                 "texturalScore": horizon.compaction_susceptibility["textural_score"],
                 "modifiersApplied": horizon.compaction_susceptibility["modifiers_applied"],
                 "indicativeElevatedBd": horizon.compaction_susceptibility["indicative_elevated_bd"],
-            }
+            })
             if horizon.compaction_susceptibility
             else None
         ),
@@ -703,6 +704,18 @@ _REDERIVED_KEYS = (
 )
 
 
+def _without_empty_lists(value):
+    """``value`` with every empty list left out of its objects (absent = none).
+
+    The context broker refuses an empty array anywhere in an attribute value.
+    """
+    if isinstance(value, dict):
+        return {k: _without_empty_lists(v) for k, v in value.items() if v != []}
+    if isinstance(value, list):
+        return [_without_empty_lists(v) for v in value]
+    return value
+
+
 def _rederive_horizons(horizons: list[dict]) -> list[dict] | None:
     """Horizons with the values derived from stored ones recomputed, or None when
     nothing changes: saturation bounded by porosity, calibration flag, tillage limits.
@@ -753,13 +766,14 @@ async def rederive_tillage_limits(ctx: dict) -> None:
             async with OrionClient(tenant_id) as orion:
                 for soil in await orion.query_entities(type="AgriSoilExtended"):
                     attr = soil.get("horizons")
-                    if not isinstance(attr, dict) or not isinstance(attr.get("value"), list):
+                    if not isinstance(attr, dict) or "value" not in attr:
                         continue
-                    new = _rederive_horizons(attr["value"])
+                    # One horizon comes back from the broker as the bare object.
+                    new = _rederive_horizons(horizons_of(soil))
                     if new is None:
                         continue
                     sent = {k: v for k, v in attr.items() if k not in _ORION_SYSTEM_ATTRS}
-                    sent["value"] = new
+                    sent["value"] = _without_empty_lists(new)
                     await orion.patch_entity(soil["id"], {"horizons": sent})
                     patched += 1
         except Exception as e:  # noqa: BLE001 — one tenant failing must not stop the others
