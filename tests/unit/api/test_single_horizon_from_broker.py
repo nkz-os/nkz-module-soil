@@ -122,3 +122,16 @@ def test_zonal_reads_one_horizon(client, orion, horizons):
 def test_geojson_layer_reads_one_horizon(horizons):
     fc = build_parcel_featurecollection([_soil(horizons)], "usdaTextureClass")
     assert [f["properties"]["value"] for f in fc["features"]] == ["loam"]
+
+
+@pytest.mark.parametrize("stored", [
+    {"depthFrom": 0, "depthTo": 5, "value": 92.0, "classification": "moderate"},
+    [{"depthFrom": 0, "depthTo": 5, "value": 92.0, "classification": "moderate"}],
+], ids=["unwrapped", "list"])
+def test_summary_answers_relative_compaction_as_a_list(client, orion, stored):
+    soil = _soil([TOP])
+    soil["relativeCompaction"] = {"type": "Property", "value": stored}
+    orion.query_entities.return_value = [soil]
+    r = client.get("/v1/soil/parcel/p1/summary", headers=H)
+    (entry,) = r.json()["relativeCompaction"]["value"]
+    assert entry["classification"] == "moderate"

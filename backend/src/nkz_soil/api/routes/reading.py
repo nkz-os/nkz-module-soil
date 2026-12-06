@@ -77,7 +77,12 @@ async def parcel_summary(parcel_id: str, auth: AuthContext = _REQUIRE_AUTH):
             },
             "relativeCompaction": {
                 "type": "Property",
-                "value": _prop_value(entity, "relativeCompaction"),
+                # A list of entries; one entry comes back from the broker as the bare object.
+                "value": (
+                    as_list(compaction)
+                    if (compaction := _prop_value(entity, "relativeCompaction")) is not None
+                    else None
+                ),
             },
         }
 
