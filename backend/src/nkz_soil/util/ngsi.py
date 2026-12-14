@@ -1,5 +1,16 @@
-"""Readers for NGSI-LD values as Orion-LD returns them."""
+"""Readers for NGSI-LD values as the context broker returns them."""
 from __future__ import annotations
+
+from typing import Any
+
+
+def as_list(value: Any) -> list:
+    """A list value as a list: the broker answers a one-element array as the bare element."""
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return value
+    return [value]
 
 
 def horizons_of(entity: dict) -> list[dict]:
@@ -13,7 +24,8 @@ def horizons_of(entity: dict) -> list[dict]:
         # One sampled depth per entity, stored in SDM units: read it in API units.
         return [to_horizon(entity)]
     raw = entity.get("horizons")
-    if isinstance(raw, dict) and raw.get("type") == "Property" and "value" in raw:
+    # The attribute itself (normalized form); a horizon never has a `value` key.
+    if isinstance(raw, dict) and "value" in raw and raw.get("type", "Property") == "Property":
         raw = raw["value"]
     if isinstance(raw, dict):
         raw = [raw]

@@ -422,3 +422,62 @@ def test_rederive_keeps_the_porosity_ingest_derived():
                "wetTillageLimit": 0.414, "dryTillageLimit": 0.153,
                "tillageLimitsMethod": "1"}]
     assert _rederive_horizons(stored) is None
+
+
+def _has_empty_list(value) -> bool:
+    if isinstance(value, list):
+        return not value or any(_has_empty_list(v) for v in value)
+    if isinstance(value, dict):
+        return any(_has_empty_list(v) for v in value.values())
+    return False
+
+
+@pytest.mark.parametrize("modifiers, kept", [([], None), (["high organic carbon"], ["high organic carbon"])])
+def test_horizon_to_dict_omits_empty_compaction_modifiers(modifiers, kept):
+    # The context broker refuses an empty array anywhere in a value.
+    h = EnrichedHorizon(depth_from=0, depth_to=5, compaction_susceptibility={
+        "score": 0.4, "class": "low", "textural_score": 0.4,
+        "modifiers_applied": modifiers, "indicative_elevated_bd": False})
+    cs = _horizon_to_dict(h)["compactionSusceptibility"]
+    assert cs.get("modifiersApplied") == kept
+    assert not _has_empty_list(cs)
+
+
+def _stale_soil(horizons):
+    return {"id": "urn:ngsi-ld:AgriSoilExtended:a",
+            "horizons": {"type": "Property", "providedBy": "soilgrids", "value": horizons}}
+
+
+async def _run_rederive(soils):
+    from nkz_soil.workers.ingest import rederive_tillage_limits
+
+    orion = AsyncMock()
+    orion.__aenter__ = AsyncMock(return_value=orion)
+    orion.__aexit__ = AsyncMock(return_value=None)
+    orion.query_entities = AsyncMock(return_value=soils)
+    orion.patch_entity = AsyncMock()
+    with patch("nkz_soil.workers.ingest.OrionClient", return_value=orion), \
+         patch("nkz_soil.workers.ingest._soil_tenants", AsyncMock(return_value=["t1"])):
+        await rederive_tillage_limits({})
+    return orion.patch_entity
+
+
+@pytest.mark.asyncio
+async def test_rederive_reads_a_single_horizon_as_the_broker_returns_it():
+    # One horizon comes back as the bare object, not a one-element list.
+    patch_entity = await _run_rederive([_stale_soil(
+        {"depthFrom": 0, "depthTo": 5, "saturation": 0.45, "wiltingPoint": 0.13})])
+    patch_entity.assert_called_once()
+    (h,) = patch_entity.call_args.args[1]["horizons"]["value"]
+    assert h["wetTillageLimit"] == 0.35
+
+
+@pytest.mark.asyncio
+async def test_rederive_sends_back_no_empty_list():
+    stored = {"depthFrom": 0, "depthTo": 5, "saturation": 0.45, "wiltingPoint": 0.13,
+              "compactionSusceptibility": {"score": 0.4, "class": "low", "modifiersApplied": []}}
+    patch_entity = await _run_rederive([_stale_soil([stored, {"depthFrom": 5, "depthTo": 15}])])
+    sent = patch_entity.call_args.args[1]["horizons"]["value"]
+    assert not _has_empty_list(sent)
+    assert sent[0]["compactionSusceptibility"] == {"score": 0.4, "class": "low"}
+    assert stored["compactionSusceptibility"]["modifiersApplied"] == []  # input untouched

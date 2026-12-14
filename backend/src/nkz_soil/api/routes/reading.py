@@ -22,7 +22,7 @@ from nkz_soil.pedotransfer.usda_texture import usda_texture_class
 from nkz_soil.pedotransfer.workability import WORKABILITY_METHOD
 from nkz_soil.storage.orion import OrionClient, parcel_ref_query
 from nkz_soil.util.declared_texture import apply_declared_texture, declared_class, topsoil_texture
-from nkz_soil.util.ngsi import horizons_of
+from nkz_soil.util.ngsi import as_list, horizons_of
 from nkz_soil.util.nodata import sanitize_horizons
 
 router = APIRouter()
@@ -59,7 +59,7 @@ async def parcel_summary(parcel_id: str, auth: AuthContext = _REQUIRE_AUTH):
         entity = await _first_agri_soil(orion, parcel_id)
         declared = declared_class(entity)
         horizons = apply_declared_texture(
-            sanitize_horizons(entity.get("horizons", {}).get("value", [])),
+            sanitize_horizons(horizons_of(entity)),
             declared, _prop_value(entity, "dataSource"),
         )
         return {
@@ -77,7 +77,12 @@ async def parcel_summary(parcel_id: str, auth: AuthContext = _REQUIRE_AUTH):
             },
             "relativeCompaction": {
                 "type": "Property",
-                "value": _prop_value(entity, "relativeCompaction"),
+                # A list of entries; one entry comes back from the broker as the bare object.
+                "value": (
+                    as_list(compaction)
+                    if (compaction := _prop_value(entity, "relativeCompaction")) is not None
+                    else None
+                ),
             },
         }
 
@@ -91,7 +96,7 @@ async def parcel_horizons(
     async with OrionClient(auth.tenant_id) as orion:
         entity = await _first_agri_soil(orion, parcel_id)
         horizons = apply_declared_texture(
-            entity.get("horizons", {}).get("value", []),
+            horizons_of(entity),
             declared_class(entity), _prop_value(entity, "dataSource"),
         )
         filtered = sanitize_horizons([
@@ -144,7 +149,7 @@ async def parcel_hydrologic_group(
 ):
     async with OrionClient(auth.tenant_id) as orion:
         entity = await _first_agri_soil(orion, parcel_id)
-        horizons = entity.get("horizons", {}).get("value", [])
+        horizons = horizons_of(entity)
         if not horizons:
             raise HTTPException(status_code=404, detail="No horizons found")
         group = horizons[0].get("hydrologicGroup", "B")
@@ -162,7 +167,7 @@ async def point_query(
         entities = await orion.query_entities(type="AgriSoilExtended", geometry=geometry)
         if not entities:
             raise HTTPException(status_code=404, detail="No soil data at this point")
-        horizons = entities[0].get("horizons", {}).get("value", [])
+        horizons = horizons_of(entities[0])
         filtered = [
             h
             for h in horizons
@@ -501,7 +506,7 @@ async def parcel_compaction_susceptibility(
     """
     async with OrionClient(auth.tenant_id) as orion:
         entity = await _first_agri_soil(orion, parcel_id)
-        horizons = entity.get("horizons", {}).get("value", [])
+        horizons = horizons_of(entity)
 
         # Extract per-horizon susceptibility
         by_horizon = []
@@ -514,7 +519,7 @@ async def parcel_compaction_susceptibility(
                     "score": cs.get("score"),
                     "class": cs.get("class"),
                     "texturalScore": cs.get("texturalScore"),
-                    "modifiersApplied": cs.get("modifiersApplied", []),
+                    "modifiersApplied": as_list(cs.get("modifiersApplied")),
                     "indicativeElevatedBd": cs.get("indicativeElevatedBd", False),
                 })
 

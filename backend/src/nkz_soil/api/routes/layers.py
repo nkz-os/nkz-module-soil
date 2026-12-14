@@ -7,6 +7,7 @@ from nkz_soil.api.dependencies import require_auth
 from nkz_soil.api.geojson import build_parcel_featurecollection, is_allowed_attribute
 from nkz_soil.api.limiter import limiter
 from nkz_soil.storage.orion import OrionClient, parcel_ref_query
+from nkz_soil.util.ngsi import horizons_of
 
 logger = logging.getLogger(__name__)
 _REQUIRE_AUTH = require_auth()
@@ -192,7 +193,7 @@ async def render_layer(
 
     sample_points: list[dict] = []
     for soil in soils:
-        horizons = soil.get("horizons", {}).get("value", [])
+        horizons = horizons_of(soil)
         location = soil.get("location", {}).get("value", {})
         if not location:
             continue

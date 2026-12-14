@@ -10,6 +10,7 @@ from nkz_soil.api.limiter import limiter
 from nkz_soil.api.routes.reading import _first_agri_soil, _prop_value
 from nkz_soil.services.zonal import resolve_zone_soil_cached
 from nkz_soil.storage.orion import OrionClient
+from nkz_soil.util.ngsi import horizons_of
 from nkz_soil.util.nodata import sanitize_horizons
 
 router = APIRouter()
@@ -72,7 +73,7 @@ async def zonal_soil(body: ZonalRequest, auth: AuthContext = _REQUIRE_AUTH):
         entity = await _first_agri_soil(orion, body.parcel_id)
     location = _prop_value(entity, "location") or {}
     parcel_summary = {
-        "horizons": sanitize_horizons(_prop_value(entity, "horizons", []) or []),
+        "horizons": sanitize_horizons(horizons_of(entity)),
         "dataSource": _prop_value(entity, "dataSource", ""),
         "parcelGeometry": location if isinstance(location, dict) and location.get("coordinates") else None,
     }
