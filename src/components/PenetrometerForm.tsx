@@ -202,7 +202,7 @@ export function PenetrometerForm({ parcelId }: Props) {
                         <button
                             onClick={generateRaster}
                             disabled={rasterizing}
-                            className="w-full py-1 bg-nkz-success text-white rounded-nkz-sm disabled:opacity-50 mt-2"
+                            className="w-full py-1 bg-nkz-success text-nkz-text-on-status rounded-nkz-sm disabled:opacity-50 mt-2"
                         >
                             {rasterizing
                                 ? t('penetrometer.generating', 'Generating...')

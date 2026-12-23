@@ -194,7 +194,7 @@ export function LeafAnalysesTab() {
                       <span className="flex items-center gap-2">
                         <span className="text-nkz-muted">{t('leaf.confirmDelete')}</span>
                         <button type="button" onClick={() => { void doDelete(s.id); }}
-                          className="px-2 py-1 rounded-nkz-sm bg-nkz-danger text-white text-nkz-xs">{t('leaf.yes')}</button>
+                          className="px-2 py-1 rounded-nkz-sm bg-nkz-danger text-nkz-text-on-status text-nkz-xs">{t('leaf.yes')}</button>
                         <button type="button" onClick={() => setConfirming(null)}
                           className="px-2 py-1 rounded-nkz-sm border border-nkz-border text-nkz-xs">{t('leaf.no')}</button>
                       </span>
