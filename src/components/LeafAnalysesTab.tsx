@@ -172,7 +172,7 @@ export function LeafAnalysesTab() {
               )}
               {written === null && (
                 <button type="button" disabled={busy || preview.accepted.length === 0} onClick={() => { void doImport(); }}
-                  className="px-4 py-2 rounded-nkz-sm bg-nkz-accent-base text-white text-nkz-sm disabled:opacity-50">
+                  className="px-4 py-2 rounded-nkz-sm bg-nkz-accent-base text-nkz-text-on-accent text-nkz-sm disabled:opacity-50">
                   {t('leaf.import')}
                 </button>
               )}

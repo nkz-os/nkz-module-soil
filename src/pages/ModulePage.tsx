@@ -731,7 +731,7 @@ function ManualSamplingTab() {
 
       <button
         onClick={handleSubmit}
-        className="mt-4 px-4 py-2 bg-nkz-accent-base text-white rounded-nkz-sm text-nkz-sm hover:bg-nkz-accent-base/90 transition-colors"
+        className="mt-4 px-4 py-2 bg-nkz-accent-base text-nkz-text-on-accent rounded-nkz-sm text-nkz-sm hover:bg-nkz-accent-base/90 transition-colors"
       >
         {t('submit')}
       </button>

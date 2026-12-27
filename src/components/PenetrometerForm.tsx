@@ -174,7 +174,7 @@ export function PenetrometerForm({ parcelId }: Props) {
                 <button
                     onClick={addReading}
                     disabled={loading || !resistance}
-                    className="w-full py-1 bg-nkz-accent-base text-white rounded-nkz-sm disabled:opacity-50"
+                    className="w-full py-1 bg-nkz-accent-base text-nkz-text-on-accent rounded-nkz-sm disabled:opacity-50"
                 >
                     {loading ? '...' : t('penetrometer.add', 'Add Reading')}
                 </button>
