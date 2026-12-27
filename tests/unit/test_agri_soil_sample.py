@@ -50,6 +50,13 @@ def test_methods_snake_to_camel_and_back():
     assert h["potassiumMethod"] == "calcium_ammonium_lactate"
 
 
+def test_cec_is_stored_as_cation_exchange_capacity():
+    """SDM AgriSoilSample names it cationExchangeCapacity; the soil API keeps answering cec."""
+    e = to_entity("tenant-a", _row(cec=14.2))
+    assert _v(e, "cationExchangeCapacity") == 14.2 and "cec" not in e
+    assert to_analysis([e])[0]["horizons"][0]["cec"] == 14.2
+
+
 def test_ph_to_soil_ph():
     e = to_entity("tenant-a", _row(ph=7.8))
     assert _v(e, "soilPh") == 7.8 and "ph" not in e

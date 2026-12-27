@@ -44,7 +44,7 @@ FIELDS: tuple[tuple[str, str, str, float], ...] = (
     ("bulk_density", "bulkDensity", "bulkDensity", 1000.0),               # g/cm3 -> kg/m3
     ("penetration_resistance", "penetrationResistance", "penetrationResistance", 1e6),  # MPa -> Pa
     ("ph", "ph", "soilPh", 1.0),
-    ("cec", "cec", "cec", 1.0),                                           # cmol(+)/kg
+    ("cec", "cec", "cationExchangeCapacity", 1.0),                        # cmol(+)/kg
     ("nitrate_n", "nitrateN", "nitrateN", 1.0),                           # mg/kg
     ("ammonium_n", "ammoniumN", "ammoniumN", 1.0),
     ("phosphorus_available", "phosphorusAvailable", "phosphorusAvailable", 1.0),
